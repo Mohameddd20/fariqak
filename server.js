@@ -128,7 +128,7 @@ function save() {
     }, 400);
   }
 }
-sbLoad();
+const dbReady = sbLoad();
 
 const id = (p) => p + '_' + crypto.randomBytes(8).toString('hex');
 const inviteCode = () => crypto.randomBytes(5).toString('hex').toUpperCase();
@@ -266,6 +266,7 @@ function readBody(req) {
 }
 
 const server = http.createServer(async (req, res) => {
+  await dbReady; // لا تعالج طلبات قبل تحميل قاعدة البيانات
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'OPTIONS') { sendJson(res, 200, {}); return; }
 
