@@ -20,6 +20,7 @@ db.agents = db.agents || {}; db.groups = db.groups || {}; db.messages = db.messa
 const SB_URL = process.env.SUPABASE_URL || '';
 const SB_KEY = process.env.SUPABASE_SERVICE_KEY || '';
 let saveTimer = null;
+let saveChain = Promise.resolve();
 async function sbLoad() {
   if (!SB_URL || !SB_KEY) return;
   try {
@@ -47,7 +48,13 @@ async function sbSave() {
 }
 function save() {
   try { fs.writeFileSync(DATA, JSON.stringify(db, null, 2)); } catch {}
-  if (SB_URL && SB_KEY) { clearTimeout(saveTimer); saveTimer = setTimeout(sbSave, 400); }
+  if (SB_URL && SB_KEY) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      // تسلسل الحفظ: كل عملية تستنى اللي قبلها عشان ما يحصلش تصادم
+      saveChain = saveChain.then(sbSave).catch(() => {});
+    }, 400);
+  }
 }
 sbLoad();
 
