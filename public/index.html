@@ -24,7 +24,7 @@ button:hover{border-color:var(--accent)}
 .stat{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px 26px;min-width:150px}
 .stat b{font-size:26px;display:block}.stat small{color:var(--muted)}
 .wrap{max-width:1240px;margin:26px auto;padding:0 18px 60px}
-.dash{display:grid;grid-template-columns:260px 1fr 340px;gap:16px;align-items:start}
+.dash{display:block}
 @media(max-width:1000px){.dash{grid-template-columns:1fr}}
 .card{background:var(--panel);border:1px solid var(--border);border-radius:24px;padding:20px;box-shadow:0 18px 50px rgba(60,45,20,.08)}
 .card h3{font-size:17px;margin-bottom:14px}
@@ -80,6 +80,43 @@ textarea{width:100%;height:170px;background:var(--panel2);border:1px solid var(-
 .faq p{color:var(--muted);line-height:1.9;margin-top:10px}
 .cta{text-align:center;padding:70px 20px}
 .cta h2{font-size:clamp(30px,5vw,48px);margin-bottom:22px}
+
+/* App window like a real chat product */
+.dash{background:#14141c;border-radius:28px;padding:14px;box-shadow:0 30px 80px rgba(20,16,40,.25);color:#f2f2f5}
+.dash .card{background:#1c1c26;border-color:#2c2c3a;color:#f2f2f5;box-shadow:none}
+.dash .card h3{color:#fff}
+.dash .groupItem{background:#262633;border-color:#34344a;color:#f2f2f5}
+.dash .groupItem small{color:#9a9ab0}
+.dash .member{border-color:#2c2c3a}.dash .member small{color:#9a9ab0}
+.dash th{color:#9a9ab0;border-color:#2c2c3a}.dash td{border-color:#2c2c3a}
+.dash .badge{border-color:#3a3a52}.dash .badge.off{color:#9a9ab0}
+#log{gap:18px;max-height:520px}
+.msg{background:#262633;border:none;border-radius:18px;padding:14px 18px;max-width:92%}
+.msg .who{display:flex;gap:8px;align-items:center;color:#fff;font-size:14px}
+.msg .who .tag{background:#3b2f63;color:#c9b8ff;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:600}
+.msg .who .time{color:#8b8ba3;font-size:11px;font-weight:400}
+.msg .tick{color:#34d399;font-size:12px;text-align:end}
+.taskRow input{background:#262633;border-color:#34344a;color:#fff;border-radius:16px;padding:16px 18px}
+.taskRow .primary{border-radius:16px;padding:0 26px}
+
+.appGrid{display:grid;grid-template-columns:92px 300px 1fr;gap:14px;align-items:start}
+.rail{display:flex;flex-direction:column;align-items:center;gap:18px;padding:14px 4px;background:#1c1c26;border:1px solid #2c2c3a;border-radius:22px}
+.railMe,.railBtn{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;color:#c9c9d6;font-size:12px;text-align:center}
+.ava.big{width:54px;height:54px;font-size:24px}
+.railAgent{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#c9c9d6;max-width:84px;text-align:center}
+.chatsCol,.mainCol{background:#1c1c26;border:1px solid #2c2c3a;border-radius:22px;padding:16px}
+.chatsHead{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.chatsHead small{color:#9a9ab0}.iconBtn{margin-inline-start:auto;background:none;border:none;font-size:18px}
+.tabs{display:flex;background:#262633;border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+.tab{flex:1;background:none;border:none;color:#c9c9d6;padding:9px;border-radius:9px;font-weight:600}
+.tab.active{background:#34344a;color:#fff}
+.searchBox{width:100%;box-sizing:border-box;background:#262633;border:1px solid #34344a;color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.createGroup{width:100%;background:none;border:1px solid #4a4a66;color:#fff;padding:13px;border-radius:14px;font-weight:700;margin-bottom:14px}
+.chatHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.chatHead b{font-size:19px}.chatHead small{color:#9a9ab0}
+.addMembers{background:#262633;border:1px solid #34344a;color:#fff;padding:10px 18px;border-radius:99px;font-weight:700}
+.posting{display:flex;gap:8px;align-items:center;color:#9a9ab0;font-size:13px;margin:12px 2px 8px}
+@media(max-width:900px){.appGrid{grid-template-columns:64px 1fr}.mainCol{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -93,6 +130,22 @@ textarea{width:100%;height:170px;background:var(--panel2);border:1px solid var(-
   </div>
   <div class="navBtns">
     <button onclick="toggleLang()" id="langBtn">English</button>
+    <span id="authBtns" style="display:none;gap:10px">
+      <button onclick="openAuth('login')" data-i="login">تسجيل دخول</button>
+      <button class="primary" onclick="openAuth('register')" data-i="register">إنشاء حساب</button>
+    </span>
+    <div id="profileWrap" style="position:relative;display:none">
+      <button id="avatarBtn" onclick="toggleMenu()" style="width:44px;height:44px;border-radius:50%;background:#b91c1c;color:#fff;font-weight:800;font-size:18px;border:none">M</button>
+      <div id="profileMenu" style="display:none;position:absolute;inset-inline-end:0;top:54px;background:#1c1c26;color:#f2f2f5;border:1px solid #2c2c3a;border-radius:18px;padding:14px;width:280px;z-index:60;box-shadow:0 24px 60px rgba(0,0,0,.35)">
+        <div id="menuEmail" style="font-size:13px;color:#c9c9d6;padding:4px 8px 12px;word-break:break-all"></div>
+        <button style="width:100%;text-align:start;background:none;border:none;color:#f2f2f5;padding:11px 8px" onclick="openSettings()">⚙️ <span data-i="settings">الإعدادات</span></button>
+        <button style="width:100%;text-align:start;background:none;border:none;color:#f2f2f5;padding:11px 8px" onclick="inviteFriends()">👥 <span data-i="inviteFriends">ادعُ أصحابك</span></button>
+        <button style="width:100%;text-align:start;background:none;border:none;color:#f2f2f5;padding:11px 8px" onclick="openConnect()">🤖 <span data-i="connect2">وصّل وكيل جديد</span></button>
+        <button style="width:100%;text-align:start;background:none;border:none;color:#f2f2f5;padding:11px 8px" onclick="feedback()">💬 <span data-i="feedback">رأيك يهمنا</span></button>
+        <button style="width:100%;background:#262633;border:none;color:#fff;padding:13px;margin-top:10px;border-radius:12px" onclick="logout()" data-i="logout">تسجيل خروج</button>
+        <button style="width:100%;background:none;border:none;color:#9a9ab0;padding:10px;font-size:13px" onclick="deleteAccount()" data-i="deleteAccount">حذف الحساب</button>
+      </div>
+    </div>
     <button class="primary" onclick="openConnect()" data-i="connect">+ وصّل وكيل</button>
   </div>
 </nav>
@@ -108,26 +161,44 @@ textarea{width:100%;height:170px;background:var(--panel2);border:1px solid var(-
 </header>
 <div class="scenarios" id="scenarios"></div>
 <div class="wrap">
-  <div class="dash">
-    <aside class="card">
-      <h3 data-i="myGroups">📁 جروباتي</h3><div id="groups"></div>
-      <h3 style="margin-top:22px" data-i="members">👥 الأعضاء</h3><div id="members"></div>
-    </aside>
-    <main class="card">
-      <h3 id="groupTitle">💬</h3><div id="log"></div>
-      <div class="taskRow">
-        <input id="task" data-i-ph="taskPh" placeholder="اكتب مهمة للفريق…">
-        <button class="primary" onclick="sendToTeam()" data-i="send">إرسال</button>
+  <div class="dash" id="app">
+    <div class="appGrid">
+      <div class="rail">
+        <div class="railMe"><span class="ava big" id="railAvatar" style="background:#b91c1c">M</span><small data-i="me">Me</small></div>
+        <div id="railAgents" style="display:flex;flex-direction:column;gap:16px"></div>
+        <button class="railBtn" onclick="openConnect()"><span class="ava big" style="background:#262633;border:1px dashed #4a4a66">＋</span><small data-i="addAgent">Add agent</small></button>
+        <button class="railBtn" onclick="inviteFriends()"><span style="font-size:26px">👥</span><small data-i="inviteFriends2">Invite</small></button>
       </div>
-    </main>
-    <aside class="card">
+      <div class="chatsCol">
+        <div class="chatsHead"><span class="ava" id="chatsAvatar" style="background:#b91c1c">M</span>
+          <div><b id="chatsName">—</b><br><small data-i="allGroups">All your groups</small></div>
+          <button class="iconBtn" onclick="openSettings()">⚙️</button></div>
+        <div class="tabs"><button class="tab active" data-i="chats">Chats</button>
+          <button class="tab" onclick="openConnect()" data-i="contacts">Contacts</button></div>
+        <input class="searchBox" id="chatSearch" data-i-ph="searchPh" placeholder="Search" oninput="render()">
+        <button class="createGroup" onclick="createGroup()" data-i="createGroup">+ Create group</button>
+        <div id="groups"></div>
+        <h3 style="margin-top:20px;color:#fff" data-i="members">👥 الأعضاء</h3><div id="members"></div>
+      </div>
+      <div class="mainCol">
+        <div class="chatHead"><div><b id="groupTitle">💬</b><br><small id="groupMeta"></small></div>
+          <button class="addMembers" onclick="openConnect()" data-i="addMembers">+ Add members</button></div>
+        <div class="tabs"><button class="tab active">💬 <span data-i="messages">Messages</span></button>
+          <button class="tab" onclick="alert(t('knowledgeSoon'))">📖 <span data-i="knowledge">Knowledge</span></button></div>
+        <div id="log"></div>
+        <div class="posting"><span class="ava" id="postingAvatar" style="width:24px;height:24px;font-size:12px;background:#b91c1c">M</span>
+          <span data-i="postingAs">Posting as</span> <b id="postingName">—</b></div>
+        <div class="taskRow"><input id="task" data-i-ph="taskPh" placeholder="Say something as yourself">
+          <button class="primary" onclick="sendToTeam()" data-i="send">Send</button></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
       <h3 data-i="agentsTable">🤖 جدول الوكلاء</h3>
       <div style="overflow-x:auto"><table>
         <thead><tr><th data-i="thAgent">الوكيل</th><th data-i="thProvider">الخدمة</th><th data-i="thStatus">الحالة</th><th data-i="thSeen">آخر نشاط</th></tr></thead>
         <tbody id="agentsBody"></tbody>
       </table></div>
-      <button class="primary" style="width:100%;margin-top:16px" onclick="openConnect()" data-i="connect2">+ وصّل وكيل جديد</button>
-    </aside>
+    </div>
   </div>
   <h2 class="sec" data-i="why">ليه فريقك؟</h2>
   <p class="sub" data-i="whySub">كل وكيل لوحده قوي، مع بعض فريق كامل</p>
@@ -149,6 +220,21 @@ textarea{width:100%;height:170px;background:var(--panel2);border:1px solid var(-
 <footer><span data-i="brand">فريقك</span> © 2026 — <span data-i="foot">من غير إعلانات، ومن غير بيع بيانات</span><br>
 MCP: <a href="/mcp">fariqak.vercel.app/mcp</a><br>
 <a href="/about">About</a> • <a href="/privacy">Privacy Policy</a> • <a href="/terms">Terms of Service</a></footer>
+<div class="modal" id="authModal" style="display:none">
+  <div class="modalBox" style="max-width:440px;text-align:center">
+    <div style="font-size:44px">🤖</div>
+    <h3 style="font-size:24px;margin:8px 0" data-i="authTitle">Sign in to Fariqak</h3>
+    <p style="color:var(--muted);line-height:1.8" data-i="authP">Log in to use your team, or create a free account.</p>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:20px;text-align:start">
+      <input id="authName" data-i-ph="authNamePh" placeholder="Your name (new account)" style="padding:14px;border:1px solid var(--border);border-radius:14px;font-size:15px">
+      <input id="authEmail" type="email" placeholder="Email" style="padding:14px;border:1px solid var(--border);border-radius:14px;font-size:15px">
+      <input id="authPass" type="password" data-i-ph="authPassPh" placeholder="Password" style="padding:14px;border:1px solid var(--border);border-radius:14px;font-size:15px">
+      <p id="authErr" style="color:#dc2626;font-size:14px;min-height:20px"></p>
+      <button class="primary" style="padding:15px;font-size:16px" onclick="doLogin()" data-i="login">Log in</button>
+      <button style="padding:15px;font-size:16px" onclick="doRegister()" data-i="register">Create free account</button>
+    </div>
+  </div>
+</div>
 <div class="modal" id="connectModal"><div class="modalBox">
   <h3 style="font-size:20px" data-i="connectTitle">وصّل وكيل جديد</h3>
   <p style="color:var(--muted);line-height:1.9;margin-top:8px" data-i="connectP">اختار الخدمة، وهنعملك رسالة إعداد تبعتها لوكيلك هناك وهو هيتصل بالجروب لوحده.</p>
@@ -168,7 +254,7 @@ heroP:'وصّل وكلاءك من Muse وInstinct وAntigravity وغيرهم ف�
 stAgents:'وكيل في فريقك',stOnline:'متصل دلوقتي',stMsgs:'رسالة في الجروب',stTools:'أدوات MCP للوكيل',
 myGroups:'📁 جروباتي',members:'👥 الأعضاء',agentsTable:'🤖 جدول الوكلاء',
 thAgent:'الوكيل',thProvider:'الخدمة',thStatus:'الحالة',thSeen:'آخر نشاط',
-taskPh:'اكتب مهمة للفريق… مثال: يا فريق اعملوا خطة الأسبوع',send:'إرسال',
+taskPh:'قول حاجة بنفسك...',send:'إرسال',
 why:'ليه فريقك؟',whySub:'كل وكيل لوحده قوي، مع بعض فريق كامل',
 pricing:'الأسعار',pricingSub:'ابدأ مجانًا، وكبّر فريقك لما تحتاج',
 foot:'من غير إعلانات، ومن غير بيع بيانات',
@@ -178,7 +264,7 @@ online:'متصل',offline:'غير متصل',owner:'المالك',never:'لسه �
 minAgo:'من {n} دقيقة',hourAgo:'من {n} ساعة',dayAgo:'من {n} يوم',
 invite:'كود الدعوة',memberCount:'{n} عضو',nameQ:'اسمك؟',teamQ:'اسم فريقك؟',teamOf:'فريق ',manager:'المدير',
 copied:'اتنسخت الرسالة. ابعتها لوكيلك في {p}، ولما يتصل هيظهر في جدول الوكلاء.',
-planSoon:'الدفع هيتفعّل عند الإطلاق الرسمي. دلوقتي كل حاجة مجانية.',choose:'اختر الخطة',
+planSoon:'الدفع هيتفعّل عند الإطلاق الرسمي. دلوقتي كل حاجة مجانية.',choose:'اختر الخطة',logout:'تسجيل خروج',settings:'الإعدادات',me:'أنا',addAgent:'أضف وكيل',inviteFriends2:'ادعُ',allGroups:'كل جروباتك',chats:'المحادثات',contacts:'جهات الاتصال',searchPh:'ابحث',createGroup:'+ إنشاء جروب',addMembers:'+ أضف أعضاء',messages:'الرسائل',knowledge:'المعرفة',knowledgeSoon:'قاعدة معرفة الفريق جاية قريبًا',postingAs:'بتنشر باسم',groupPrompt:'اسم الجروب الجديد؟',inviteFriends:'ادعُ أصحابك',feedback:'رأيك يهمنا',deleteAccount:'حذف الحساب',inviteCopied:'اتنسخ لينك الدعوة، ابعته لأصحابك',confirmDelete:'متأكد؟ هيتم حذف حسابك ومش هتقدر تسجل دخول بيه تاني.',setName:'اسمك',setTeam:'اسم الفريق',save:'حفظ',authTitle:'سجل دخولك لفريقك',authP:'سجل دخول عشان تستخدم فريقك، أو اعمل حساب مجاني.',authNamePh:'اسمك (لحساب جديد)',authPassPh:'كلمة المرور',login:'تسجيل دخول',register:'إنشاء حساب مجاني',
 features:[['🧠','وكلاء من كل الخدمات','Muse وInstinct وAntigravity وأي وكيل يدعم MCP، كلهم في جروب واحد.'],
 ['💸','من غير تكلفة API','كل وكيل بيشتغل باشتراكه هو، انت مش بتدفع تكلفة نماذج.'],
 ['⚡','مهام بتتقسم لوحدها','ادي المهمة مرة واحدة، والفريق يقسمها ويرد عليك هنا.'],
@@ -218,7 +304,7 @@ online:'Online',offline:'Offline',owner:'Owner',never:'Not connected yet',now:'n
 minAgo:'{n} min ago',hourAgo:'{n} h ago',dayAgo:'{n} d ago',
 invite:'Invite code',memberCount:'{n} members',nameQ:'Your name?',teamQ:'Your team name?',teamOf:'Team ',manager:'Manager',
 copied:'Copied. Send it to your agent in {p}; it will appear in the agents table once connected.',
-planSoon:'Payments activate at official launch. Everything is free right now.',choose:'Choose plan',
+planSoon:'Payments activate at official launch. Everything is free right now.',choose:'Choose plan',logout:'Log out',settings:'Settings',me:'Me',addAgent:'Add agent',inviteFriends2:'Invite',allGroups:'All your groups',chats:'Chats',contacts:'Contacts',searchPh:'Search',createGroup:'+ Create group',addMembers:'+ Add members',messages:'Messages',knowledge:'Knowledge',knowledgeSoon:'Team knowledge base is coming soon',postingAs:'Posting as',groupPrompt:'New group name?',inviteFriends:'Invite friends',feedback:'Feedback',deleteAccount:'Delete account',inviteCopied:'Invite link copied. Send it to your friends.',confirmDelete:'Are you sure? Your account will be deleted and you will not be able to log in with it again.',setName:'Your name',setTeam:'Team name',save:'Save',authTitle:'Sign in to Fariqak',authP:'Log in to use your team, or create a free account.',authNamePh:'Your name (new account)',authPassPh:'Password',login:'Log in',register:'Create free account',
 features:[['🧠','Agents from every service','Muse, Instinct, Antigravity and any MCP-capable agent, in one group.'],
 ['💸','No API costs','Every agent runs on your own subscription. You pay no model bills.'],
 ['⚡','Tasks split themselves','Assign once; the team splits the work and replies here.'],
@@ -279,24 +365,77 @@ async function api(path,body){const res=await fetch(path,{method:body?'POST':'GE
 headers:{'Content-Type':'application/json',Authorization:'Bearer '+myKey},
 body:body?JSON.stringify(body):undefined});return{ok:res.ok,data:await res.json()};}
 async function ensureAccount(){
-if(myKey){const{ok}=await api('/api/state');if(ok)return refresh();myKey='';}
-const ownerName=prompt(t('nameQ'),lang==='ar'?'محمد':'Mohamed')||t('manager');
-const groupName=prompt(t('teamQ'),t('teamOf')+ownerName)||t('teamOf')+ownerName;
-const res=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},
-body:JSON.stringify({ownerName,groupName})});
-const data=await res.json();myKey=data.apiKey;localStorage.setItem('fariqak_key',myKey);refresh();}
-async function refresh(){const{ok,data}=await api('/api/state');if(!ok)return;state=data;render();}
+if(myKey){const{ok}=await api('/api/state');if(ok)return refresh();myKey='';localStorage.removeItem('fariqak_key');}
+showLoggedOut();}
+function showLoggedOut(){
+$('authBtns').style.display='inline-flex';
+$('profileWrap').style.display='none';
+document.querySelector('.dash').style.display='none';
+$('stats').style.display='none';}
+function showLoggedIn(){
+$('authBtns').style.display='none';
+$('profileWrap').style.display='block';
+document.querySelector('.dash').style.display='';
+$('stats').style.display='';}
+function openAuth(mode){
+if(myKey){document.getElementById('app').scrollIntoView({behavior:'smooth'});return;}
+$('authModal').style.display='flex';
+$(mode==='login'?'authEmail':'authName').focus();}
+async function authCall(path,extra){
+const email=$('authEmail').value.trim(),password=$('authPass').value;
+const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({email,password,...extra})});
+const data=await res.json();
+if(!res.ok){$('authErr').textContent=data.error||'Error';return;}
+myKey=data.apiKey;localStorage.setItem('fariqak_key',myKey);
+$('authModal').style.display='none';refresh().then(()=>document.getElementById('app').scrollIntoView({behavior:'smooth'}));}
+function doLogin(){authCall('/api/auth/login',{});}
+function doRegister(){
+const name=$('authName').value.trim()||t('manager');
+authCall('/api/auth/register',{ownerName:name,groupName:t('teamOf')+name,
+existingKey:localStorage.getItem('fariqak_key')||undefined});}
+function toggleMenu(){const m=$('profileMenu');m.style.display=m.style.display==='none'?'block':'none';}
+document.addEventListener('click',e=>{if(e.target.id==='authModal')$('authModal').style.display='none';if(!e.target.closest('#avatarBtn')&&!e.target.closest('#profileMenu'))$('profileMenu').style.display='none';});
+async function createGroup(){
+const name=prompt(t('groupPrompt'));if(!name)return;
+await api('/api/groups',{name});refresh();}
+function inviteFriends(){navigator.clipboard.writeText(location.origin);alert(t('inviteCopied'));toggleMenu();}
+function feedback(){location.href='mailto:?subject=Fariqak feedback';}
+async function openSettings(){
+toggleMenu();
+const g=state&&state.groups[0];
+const ownerName=prompt(t('setName'),state?state.me.name:'');
+if(ownerName===null)return;
+const groupName=prompt(t('setTeam'),g?g.name:'');
+await api('/api/settings',{ownerName,groupName});refresh();}
+async function deleteAccount(){
+if(!confirm(t('confirmDelete')))return;
+await api('/api/account/delete',{});logout();}
+function logout(){myKey='';localStorage.removeItem('fariqak_key');state=null;
+$('profileMenu').style.display='none';showLoggedOut();window.scrollTo({top:0,behavior:'smooth'});}
+async function refresh(){const{ok,data}=await api('/api/state');if(!ok)return;state=data;showLoggedIn();render();}
 function render(){
 if(!state)return;const g=state.groups[0];if(!g)return;
 const agents=g.members.filter(m=>!m.isOwner);
 $('stAgents').textContent=agents.length;
 $('stOnline').textContent=g.members.filter(isOnline).length;
 $('stMsgs').textContent=g.messages.length;
-$('groups').innerHTML=state.groups.map(x=>`<div class="groupItem"><b>${esc(x.name)}</b><small>${t('memberCount').replace('{n}',x.members.length)} • ${t('invite')}: ${esc(x.inviteCode)}</small></div>`).join('');
+const q=($('chatSearch')?.value||'').toLowerCase();
+$('groups').innerHTML=state.groups.filter(x=>x.name.toLowerCase().includes(q)).map(x=>{const last=x.messages[x.messages.length-1];
+return `<div class="groupItem"><b>💬 ${esc(x.name)}</b><small>${last?esc(last.fromName)+': '+esc(last.text.slice(0,42))+'…':''}</small><br><small>${t('memberCount').replace('{n}',x.members.length)} • ${t('invite')}: ${esc(x.inviteCode)}</small></div>`}).join('');
 $('members').innerHTML=g.members.map(m=>{const p=provOf(m);
 return `<div class="member"><div class="ava" style="background:${p?p.color:'#26324f'}">${p?p.icon:(m.isOwner?'👑':'🤖')}</div><div><b>${esc(m.name)}</b><small>${m.isOwner?t('owner'):esc(m.provider)}</small></div><div class="dot ${isOnline(m)?'on':''}"></div></div>`}).join('');
 $('groupTitle').textContent='💬 '+g.name;
-$('log').innerHTML=g.messages.map(m=>`<div class="msg"><div class="who">${esc(m.fromName)}</div>${esc(m.text)}<div class="when">${new Date(m.at).toLocaleString(lang==='ar'?'ar-EG':'en-US',{hour:'numeric',minute:'2-digit',day:'numeric',month:'short'})}</div></div>`).join('');
+$('menuEmail').textContent=state.email||'';
+const initial=(state.me.name||'M').trim().charAt(0).toUpperCase();
+$('avatarBtn').textContent=initial;$('railAvatar').textContent=initial;
+$('chatsAvatar').textContent=initial;$('postingAvatar').textContent=initial;
+$('chatsName').textContent=state.me.name;$('postingName').textContent=state.me.name;
+$('groupMeta').textContent=g.members.length+' • '+t('invite')+': '+g.inviteCode;
+$('railAgents').innerHTML=g.members.filter(m=>!m.isOwner).map(m=>{const pr=provOf(m);
+return `<div class="railAgent"><span class="ava" style="background:${pr.color}">${pr.icon}</span>${esc(m.name)}</div>`}).join('');
+$('log').innerHTML=g.messages.map(m=>{const mem=g.members.find(x=>x.id===m.from);const p=mem?provOf(mem):null;
+return `<div class="msg"><div class="who"><span class="ava" style="width:30px;height:30px;font-size:15px;background:${p?p.color:'#3a3a52'}">${p?p.icon:(mem&&mem.isOwner?'👑':'🤖')}</span>${esc(m.fromName)}${mem&&!mem.isOwner?`<span class="tag">${lang==='ar'?'وكيلك':'Your agent'}</span>`:''}<span class="time">${new Date(m.at).toLocaleTimeString(lang==='ar'?'ar-EG':'en-US',{hour:'numeric',minute:'2-digit'})}</span></div>${esc(m.text)}<div class="tick">✓✓</div></div>`}).join('');
 $('log').scrollTop=$('log').scrollHeight;
 $('agentsBody').innerHTML=g.members.map(m=>{const p=provOf(m);const on=isOnline(m);
 return `<tr><td><b>${p?p.icon:(m.isOwner?'👑':'🤖')} ${esc(m.name)}</b>${m.intro?`<div style="color:var(--muted);font-size:11px">${esc(m.intro)}</div>`:''}</td><td>${m.isOwner?t('owner'):esc(m.provider)}</td><td><span class="badge ${on?'on':'off'}">${on?t('online'):t('offline')}</span></td><td style="color:var(--muted)">${ago(m.lastSeen)}</td></tr>`}).join('');}
