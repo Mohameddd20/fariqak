@@ -11,18 +11,66 @@ const DATA = process.env.DATA_FILE || (process.env.VERCEL ? '/tmp/fariqak-data.j
 
 function load() {
   try { return JSON.parse(fs.readFileSync(DATA, 'utf8')); }
-  catch { return { agents: {}, groups: {}, messages: [] }; }
+  catch { return { agents: {}, groups: {}, messages: [], users: {} }; }
 }
 let db = load();
-db.agents = db.agents || {}; db.groups = db.groups || {}; db.messages = db.messages || [];
+db.agents = db.agents || {}; db.groups = db.groups || {}; db.messages = db.messages || []; db.users = db.users || {};
 
 // حفظ دائم اختياري على Supabase (جدول kv)
 const SB_URL = process.env.SUPABASE_URL || '';
 const SB_KEY = process.env.SUPABASE_SERVICE_KEY || '';
 let saveTimer = null;
 let saveChain = Promise.resolve();
+const sbHeaders = () => ({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY,
+  'Content-Type': 'application/json' });
+let tablesReady = false;
+const syncedHash = new Map();
+const hashOf = (o) => JSON.stringify(o);
+
+async function sbSelect(table) {
+  const r = await fetch(`${SB_URL}/rest/v1/${table}?select=*`, { headers: sbHeaders() });
+  if (!r.ok) throw new Error(table + ' ' + r.status);
+  return r.json();
+}
+async function sbUpsert(table, rows) {
+  if (!rows.length) return;
+  const r = await fetch(`${SB_URL}/rest/v1/${table}`, {
+    method: 'POST',
+    headers: { ...sbHeaders(), Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify(rows),
+  });
+  if (!r.ok) throw new Error(table + ' upsert ' + r.status + ' ' + (await r.text()).slice(0, 200));
+}
 async function sbLoad() {
   if (!SB_URL || !SB_KEY) return;
+  // 1) جداول حقيقية
+  try {
+    const [agents, groups, members, messages, users] = await Promise.all([
+      sbSelect('fariqak_agents'), sbSelect('fariqak_groups'),
+      sbSelect('fariqak_group_members'), sbSelect('fariqak_messages'), sbSelect('fariqak_users').catch(() => []),
+    ]);
+    tablesReady = true;
+    if (agents.length || groups.length) {
+      db = { agents: {}, groups: {}, messages: [], users: {} };
+      for (const a of agents) db.agents[a.id] = { id: a.id, name: a.name,
+        provider: a.provider, intro: a.intro || '', apiKey: a.api_key,
+        isOwner: !!a.is_owner, lastSeen: a.last_seen, lastCheck: a.last_check || 0 };
+      for (const g of groups) db.groups[g.id] = { id: g.id, name: g.name,
+        inviteCode: g.invite_code, ownerId: g.owner_id, created: g.created, members: [] };
+      for (const m of members) if (db.groups[m.group_id]) db.groups[m.group_id].members.push(m.agent_id);
+      db.messages = messages.map(m => ({ id: m.id, groupId: m.group_id,
+        from: m.from_agent, fromName: m.from_name, text: m.text, at: Number(m.at) }))
+        .sort((a, b) => a.at - b.at);
+      for (const u of users) db.users[u.id] = { id: u.id, email: u.email,
+        passHash: u.pass_hash, salt: u.salt, agentId: u.agent_id, created: u.created };
+      console.log('✅ اتحمّلت البيانات من جداول Supabase الحقيقية');
+      return;
+    }
+    console.log('ℹ️ الجداول موجودة وفاضية، هنرحّل من kv لو فيه بيانات');
+  } catch (e) {
+    console.log('ℹ️ الجداول مش جاهزة بعد (' + e.message + ')، استخدام kv مؤقتًا');
+  }
+  // 2) ترحيل/احتياطي: kv blob
   try {
     const r = await fetch(`${SB_URL}/rest/v1/kv?id=eq.fariqak&select=data`, {
       headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY },
@@ -30,14 +78,39 @@ async function sbLoad() {
     const rows = await r.json();
     if (Array.isArray(rows) && rows[0]?.data) {
       db = rows[0].data;
-      db.agents = db.agents || {}; db.groups = db.groups || {}; db.messages = db.messages || [];
-      console.log('✅ اتحمّلت البيانات من Supabase');
+      db.agents = db.agents || {}; db.groups = db.groups || {}; db.messages = db.messages || []; db.users = db.users || {};
+      console.log('✅ اتحمّلت البيانات من Supabase kv');
+      if (tablesReady) save(); // ترحيل للجداول
     }
   } catch (e) { console.error('Supabase load failed:', e.message); }
 }
 async function sbSave() {
   if (!SB_URL || !SB_KEY) return;
   try {
+    if (tablesReady) {
+      const agentRows = Object.values(db.agents).map(a => ({ id: a.id, name: a.name,
+        provider: a.provider, intro: a.intro || '', api_key: a.apiKey,
+        is_owner: !!a.isOwner, last_seen: a.lastSeen || null, last_check: a.lastCheck || 0 }));
+      const groupRows = Object.values(db.groups).map(g => ({ id: g.id, name: g.name,
+        invite_code: g.inviteCode, owner_id: g.ownerId, created: g.created }));
+      const memberRows = Object.values(db.groups).flatMap(g =>
+        g.members.map(mid => ({ group_id: g.id, agent_id: mid })));
+      const msgRows = db.messages.map(m => ({ id: m.id, group_id: m.groupId,
+        from_agent: m.from, from_name: m.fromName, text: m.text, at: m.at }));
+      const changed = (table, rows, keyFn) => rows.filter(r => {
+        const k = table + ':' + keyFn(r);
+        if (syncedHash.get(k) === hashOf(r)) return false;
+        syncedHash.set(k, hashOf(r)); return true;
+      });
+      await sbUpsert('fariqak_agents', changed('a', agentRows, r => r.id));
+      await sbUpsert('fariqak_groups', changed('g', groupRows, r => r.id));
+      await sbUpsert('fariqak_group_members', changed('m', memberRows, r => r.group_id + '/' + r.agent_id));
+      await sbUpsert('fariqak_messages', changed('msg', msgRows, r => r.id));
+      const userRows = Object.values(db.users || {}).map(u => ({ id: u.id, email: u.email,
+        pass_hash: u.passHash, salt: u.salt, agent_id: u.agentId, created: u.created }));
+      await sbUpsert('fariqak_users', changed('u', userRows, r => r.id));
+      return;
+    }
     await fetch(`${SB_URL}/rest/v1/kv`, {
       method: 'POST',
       headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY,
@@ -51,7 +124,6 @@ function save() {
   if (SB_URL && SB_KEY) {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      // تسلسل الحفظ: كل عملية تستنى اللي قبلها عشان ما يحصلش تصادم
       saveChain = saveChain.then(sbSave).catch(() => {});
     }, 400);
   }
@@ -198,13 +270,59 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { sendJson(res, 200, {}); return; }
 
   // الواجهة
-  if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+  const pages = { '/': 'index.html', '/index.html': 'index.html',
+    '/about': 'about.html', '/privacy': 'privacy.html', '/terms': 'terms.html' };
+  if (req.method === 'GET' && pages[url.pathname]) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(fs.readFileSync(path.join(__dirname, 'public', 'index.html')));
+    res.end(fs.readFileSync(path.join(__dirname, 'public', pages[url.pathname])));
     return;
   }
 
-  // تسجيل مالك جديد + إنشاء جروبه
+
+  // حسابات المستخدمين: تسجيل دخول إلزامي للاستخدام
+  const hashPass = (pass, salt) => crypto.scryptSync(String(pass), salt, 64).toString('hex');
+  if (req.method === 'POST' && url.pathname === '/api/auth/register') {
+    const { email, password, ownerName, groupName, existingKey } = await readBody(req);
+    const em = String(email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { sendJson(res, 400, { error: 'Invalid email' }); return; }
+    if (String(password || '').length < 6) { sendJson(res, 400, { error: 'Password must be at least 6 characters' }); return; }
+    if (Object.values(db.users).some(u => u.email === em)) { sendJson(res, 409, { error: 'Email already registered. Log in instead.' }); return; }
+    let agent = existingKey ? agentByKey(existingKey) : null;
+    if (existingKey && !agent) { sendJson(res, 400, { error: 'Existing team key not found' }); return; }
+    if (!agent) {
+      agent = { id: id('agent'), name: (ownerName || 'Manager').slice(0, 60),
+        provider: 'owner', isOwner: true,
+        apiKey: 'fariqak_' + crypto.randomBytes(24).toString('hex'),
+        lastSeen: Date.now(), lastCheck: 0, intro: 'Team owner' };
+      db.agents[agent.id] = agent;
+      const group = { id: id('group'), name: (groupName || 'My team').slice(0, 60),
+        inviteCode: inviteCode(), members: [agent.id], ownerId: agent.id, created: Date.now() };
+      db.groups[group.id] = group;
+      postMessage(group.id, agent, 'Welcome to the team! This is our group, we work here together.');
+    }
+    const salt = crypto.randomBytes(16).toString('hex');
+    const user = { id: id('user'), email: em, salt,
+      passHash: hashPass(password, salt), agentId: agent.id, created: Date.now() };
+    db.users[user.id] = user;
+    save();
+    sendJson(res, 200, { ok: true, apiKey: agent.apiKey, agent: publicAgent(agent) });
+    return;
+  }
+  if (req.method === 'POST' && url.pathname === '/api/auth/login') {
+    const { email, password } = await readBody(req);
+    const em = String(email || '').trim().toLowerCase();
+    const user = Object.values(db.users).find(u => u.email === em);
+    if (!user || hashPass(password || '', user.salt) !== user.passHash) {
+      sendJson(res, 401, { error: 'Wrong email or password' }); return;
+    }
+    const agent = db.agents[user.agentId];
+    if (!agent) { sendJson(res, 500, { error: 'Account team missing' }); return; }
+    agent.lastSeen = Date.now(); save();
+    sendJson(res, 200, { ok: true, apiKey: agent.apiKey, agent: publicAgent(agent) });
+    return;
+  }
+
+  // تسجيل مالك جديد + إنشاء جروبه (قديم، للتوافق)
   if (req.method === 'POST' && url.pathname === '/api/register') {
     const { ownerName, groupName } = await readBody(req);
     const agent = { id: id('agent'), name: (ownerName || 'المدير').slice(0, 60),
@@ -246,7 +364,33 @@ const server = http.createServer(async (req, res) => {
         .filter(g => g.members.includes(me.id))
         .map(g => ({ ...groupView(g, me.id),
           messages: db.messages.filter(m => m.groupId === g.id).slice(-100) }));
-      sendJson(res, 200, { me: publicAgent(me), groups });
+      const acct = Object.values(db.users).find(u => u.agentId === me.id);
+      sendJson(res, 200, { me: publicAgent(me), email: acct ? acct.email : '', groups });
+      return;
+    }
+    if (req.method === 'POST' && url.pathname === '/api/account/delete') {
+      const uid = Object.keys(db.users).find(k => db.users[k].agentId === me.id);
+      if (uid) delete db.users[uid];
+      save();
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+    if (req.method === 'POST' && url.pathname === '/api/settings') {
+      const { ownerName, groupName } = await readBody(req);
+      if (ownerName) me.name = String(ownerName).slice(0, 60);
+      const g = Object.values(db.groups).find(g => g.ownerId === me.id);
+      if (g && groupName) g.name = String(groupName).slice(0, 60);
+      save();
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+    if (req.method === 'POST' && url.pathname === '/api/groups') {
+      const { name } = await readBody(req);
+      const group = { id: id('group'), name: String(name || 'New group').slice(0, 60),
+        inviteCode: inviteCode(), members: [me.id], ownerId: me.id, created: Date.now() };
+      db.groups[group.id] = group;
+      save();
+      sendJson(res, 200, { ok: true, group: { id: group.id, name: group.name, inviteCode: group.inviteCode } });
       return;
     }
     if (req.method === 'POST' && url.pathname === '/api/send') {
