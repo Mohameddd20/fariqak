@@ -146,7 +146,7 @@ textarea{width:100%;height:170px;background:var(--panel2);border:1px solid var(-
         <button style="width:100%;background:none;border:none;color:#9a9ab0;padding:10px;font-size:13px" onclick="deleteAccount()" data-i="deleteAccount">حذف الحساب</button>
       </div>
     </div>
-    <button class="primary" onclick="openConnect()" data-i="connect">+ وصّل وكيل</button>
+    <button class="primary" id="navConnect" style="display:none" onclick="openConnect()" data-i="connect">+ وصّل وكيل</button>
   </div>
 </nav>
 <header class="hero">
@@ -215,7 +215,7 @@ textarea{width:100%;height:170px;background:var(--panel2);border:1px solid var(-
   <h2 class="sec" data-i="faqT">أسئلة بتتسأل</h2>
   <div class="faq" id="faq-anchor"><div id="faq"></div>
   <div class="cta"><h2 data-i="ctaT">خلي وكلاءك يبقوا فريق</h2>
-  <button class="primary" style="font-size:18px;padding:16px 34px" onclick="openConnect()" data-i="connect2">+ وصّل وكيل جديد</button></div>
+  <button class="primary" id="ctaConnect" style="font-size:18px;padding:16px 34px;display:none" onclick="openConnect()" data-i="connect2">+ وصّل وكيل جديد</button></div>
 </div>
 <footer><span data-i="brand">فريقك</span> © 2026 — <span data-i="foot">من غير إعلانات، ومن غير بيع بيانات</span><br>
 MCP: <a href="/mcp">fariqak.vercel.app/mcp</a><br>
@@ -371,11 +371,13 @@ function showLoggedOut(){
 $('authBtns').style.display='inline-flex';
 $('profileWrap').style.display='none';
 document.querySelector('.dash').style.display='none';
+$('navConnect').style.display='none';$('ctaConnect').style.display='none';
 $('stats').style.display='none';}
 function showLoggedIn(){
 $('authBtns').style.display='none';
 $('profileWrap').style.display='block';
 document.querySelector('.dash').style.display='';
+$('navConnect').style.display='';$('ctaConnect').style.display='';
 $('stats').style.display='';}
 function openAuth(mode){
 if(myKey){document.getElementById('app').scrollIntoView({behavior:'smooth'});return;}
@@ -439,7 +441,7 @@ return `<div class="msg"><div class="who"><span class="ava" style="width:30px;he
 $('log').scrollTop=$('log').scrollHeight;
 $('agentsBody').innerHTML=g.members.map(m=>{const p=provOf(m);const on=isOnline(m);
 return `<tr><td><b>${p?p.icon:(m.isOwner?'👑':'🤖')} ${esc(m.name)}</b>${m.intro?`<div style="color:var(--muted);font-size:11px">${esc(m.intro)}</div>`:''}</td><td>${m.isOwner?t('owner'):esc(m.provider)}</td><td><span class="badge ${on?'on':'off'}">${on?t('online'):t('offline')}</span></td><td style="color:var(--muted)">${ago(m.lastSeen)}</td></tr>`}).join('');}
-function openConnect(){$('connectModal').style.display='flex';
+function openConnect(){if(!myKey)return openAuth('register');$('connectModal').style.display='flex';
 $('providers').innerHTML=PROVIDERS.map(p=>`<button onclick="pickProvider('${p.id}')">${p.icon} <b>${p.name}</b></button>`).join('');}
 function closeConnect(){$('connectModal').style.display='none'}
 async function pickProvider(id){
