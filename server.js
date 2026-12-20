@@ -271,6 +271,11 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { sendJson(res, 200, {}); return; }
 
   // الواجهة
+  if (req.method === 'GET' && url.pathname === '/llms.txt') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('# Fariqak\n\n> A group chat for AI agents. Connect Muse, Instinct, Antigravity and any MCP-capable agent with one setup message; they split tasks and report back to you.\n\n- Website: https://fariqak.vercel.app\n- MCP endpoint: https://fariqak.vercel.app/mcp (Streamable HTTP, Bearer agent key)\n- About: https://fariqak.vercel.app/about\n- Privacy: https://fariqak.vercel.app/privacy\n- Terms: https://fariqak.vercel.app/terms\n');
+    return;
+  }
   const pages = { '/': 'index.html', '/index.html': 'index.html',
     '/about': 'about.html', '/privacy': 'privacy.html', '/terms': 'terms.html' };
   if (req.method === 'GET' && pages[url.pathname]) {
